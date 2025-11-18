@@ -1,89 +1,61 @@
-
 <?php
-/**
- * Exclusão de Livro
- * 
- * Permite excluir um livro do acervo da biblioteca, com confirmação
- * e tratamento de erros (como vínculos com empréstimos).
- * 
- * @author 
- * @version 1.0
- */
 require_once 'includes/auth.php';
 protegerPagina();
+
 require_once 'config/database.php';
-require_once 'config/config.php';
+require_once 'includes/funcoes.php';
 
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
-
-
-$db = Database::getInstance();
-$pdo = $db->getConnection();
-
-if (!isset($_GET['id']) || empty($_GET['id'])) {
-    exibirMensagem('erro', '❌ ID do livro não informado.');
-    exit;
+if ($id <= 0) {
+    redirecionarComMensagem('livros.php', 'erro', 'Livro não informado.');
 }
-
-$id = (int) $_GET['id'];
 
 try {
-    // Verificar se o livro existe
-    $sql = "SELECT id, titulo FROM livros WHERE id = :id";
+    $db  = Database::getInstance();
+    $pdo = $db->getConnection();
+
+    // Pega info do livro (capa para apagar depois)
+    $stmt = $pdo->prepare("SELECT capa FROM livros WHERE id = :id");
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$row) {
+        redirecionarComMensagem('livros.php', 'erro', 'Livro não encontrado.');
+    }
+
+    $capa = $row['capa'] ?? null;
+
+    // Verifica se existe EMPRÉSTIMO ATIVO deste livro
+    $sql = "SELECT COUNT(*)
+            FROM emprestimos
+            WHERE livro_id = :id
+              AND status = 'Ativo'";
     $stmt = $pdo->prepare($sql);
     $stmt->execute([':id' => $id]);
-    $livro = $stmt->fetch(PDO::FETCH_ASSOC);
+    $ativos = (int)$stmt->fetchColumn();
 
-    if (!$livro) {
-        exibirMensagem('erro', '⚠️ Livro não encontrado.');
-        echo '<a href="livros.php" class="btn btn-secondary">⬅️ Voltar</a>';
-        exit;
+    if ($ativos > 0) {
+        redirecionarComMensagem(
+            'livros.php',
+            'erro',
+            'Não é possível excluir este livro porque ele possui empréstimos ATIVOS.'
+        );
     }
 
-    // Verificar se há empréstimos vinculados a este livro (opcional)
-    $sqlVerifica = "SELECT COUNT(*) FROM emprestimos WHERE livro_id = :id";
-    $stmtVerifica = $pdo->prepare($sqlVerifica);
-    $stmtVerifica->execute([':id' => $id]);
-    $vinculos = $stmtVerifica->fetchColumn();
+    // Se não há empréstimos ativos, pode excluir o livro
+    $stmt = $pdo->prepare("DELETE FROM livros WHERE id = :id");
+    $stmt->execute([':id' => $id]);
 
-    if ($vinculos > 0) {
-        exibirMensagem('aviso', '⚠️ Este livro não pode ser excluído pois possui empréstimos vinculados.');
-        echo '<a href="livros.php" class="btn btn-secondary">⬅️ Voltar</a>';
-        exit;
+    // Remove arquivo da capa, se existir
+    if ($capa) {
+        $fs = __DIR__ . '/../' . $capa;
+        if (is_file($fs)) {
+            @unlink($fs);
+        }
     }
 
-    // Se confirmado via POST → realizar exclusão
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirmar'])) {
-        $sqlDel = "DELETE FROM livros WHERE id = :id";
-        $stmtDel = $pdo->prepare($sqlDel);
-        $stmtDel->execute([':id' => $id]);
-
-        exibirMensagem('sucesso', '✅ Livro excluído com sucesso!');
-        echo '<a href="livros.php" class="btn btn-success">📚 Voltar à Lista de Livros</a>';
-        exit;
-    }
-?>
-
-<h1>🗑️ Excluir Livro</h1>
-
-<div class="alert alert-danger" style="margin-top: 20px;">
-    <strong>Atenção!</strong> Esta ação é <u>irreversível</u>.<br><br>
-    Deseja realmente excluir o livro:
-    <br><br>
-    <h3 style="color: #b71c1c;">"<?= htmlspecialchars($livro['titulo']) ?>"</h3>
-</div>
-
-<form method="POST" action="">
-    <input type="hidden" name="confirmar" value="1">
-
-    <button type="submit" class="btn btn-danger">🗑️ Sim, excluir definitivamente</button>
-    <a href="livros.php" class="btn btn-secondary">❌ Cancelar</a>
-</form>
-
-<?php
-} catch (PDOException $e) {
-    exibirMensagem('erro', 'Erro ao excluir livro: ' . $e->getMessage());
+    redirecionarComMensagem('livros.php', 'sucesso', 'Livro excluído com sucesso.');
+} catch (Throwable $e) {
+    redirecionarComMensagem('livros.php', 'erro', 'Erro ao excluir: ' . $e->getMessage());
 }
-
-require_once 'includes/footer.php';
-?>
