@@ -1,4 +1,3 @@
-
 <?php
 // Inclui os arquivos necessários
 require_once 'includes/auth.php';
@@ -7,7 +6,6 @@ require_once 'config/database.php';
 require_once 'config/config.php';
 require_once 'includes/funcoes.php';
 require_once 'includes/header.php';
-
 
 // Obtém a conexão com o banco
 $db = Database::getInstance();
@@ -50,9 +48,32 @@ if ($cliente_id > 0) {
                            required style="width: 100%; padding: 8px;">
                 </div>
 
+                <div style="margin-bottom: 15px;">
+                    <label for="cpf">CPF:</label><br>
+                    <input type="text" id="cpf" name="cpf"
+                           value="<?= htmlspecialchars(formatarCPF($cliente['cpf'])) ?>"
+                           required style="width: 100%; padding: 8px;"
+                           placeholder="000.000.000-00">
+                </div>
+
                 <button type="submit" class="btn btn-primary">Atualizar</button>
                 <a href="clientes.php" class="btn btn-warning">Cancelar</a>
             </form>
+
+            <script>
+            // Máscara simples para CPF na edição
+            document.getElementById('cpf').addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+
+                if (value.length <= 11) {
+                    value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                    value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                    value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+                }
+
+                e.target.value = value;
+            });
+            </script>
 <?php
         } else {
             echo "<p>Cliente não encontrado.</p>";

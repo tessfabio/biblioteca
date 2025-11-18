@@ -87,20 +87,24 @@ require_once 'includes/header.php';
             </small>
         </div>
 
-        <!-- CPF (Opcional) -->
-        <div class="form-group">
-            <label for="cpf">CPF</label>
-            <input 
-                type="text" 
-                id="cpf" 
-                name="cpf" 
-                maxlength="14"
-                placeholder="000.000.000-00"
-            >
-            <small style="color: #999;">
-                Opcional. Formato: 123.456.789-00
-            </small>
-        </div>
+       <!-- CPF (Obrigatório) -->
+<div class="form-group">
+    <label for="cpf">
+        CPF <span style="color: red;">*</span>
+    </label>
+    <input 
+        type="text" 
+        id="cpf" 
+        name="cpf" 
+        maxlength="14"
+        placeholder="000.000.000-00"
+        required
+    >
+    <small style="color: #999;">
+        Obrigatório. Formato: 123.456.789-00
+    </small>
+</div>
+
 
         <!-- Data de Nascimento (Opcional) -->
         <div class="form-group">
@@ -271,11 +275,16 @@ document.getElementById('formCliente').addEventListener('submit', function(e) {
         erros.push('Digite um telefone válido.');
     }
     
-    // Validar CPF se preenchido
-    const cpf = document.getElementById('cpf').value.trim();
-    if (cpf && cpf.replace(/\D/g, '').length !== 11) {
-        erros.push('CPF deve ter 11 dígitos.');
-    }
+   // Validar CPF (obrigatório)
+const cpf = document.getElementById('cpf').value.trim();
+const cpfNumerico = cpf.replace(/\D/g, '');
+
+if (!cpf) {
+    erros.push('CPF é obrigatório.');
+} else if (cpfNumerico.length !== 11) {
+    erros.push('CPF deve ter 11 dígitos.');
+}
+
     
     // Se houver erros, previne o envio e exibe
     if (erros.length > 0) {
