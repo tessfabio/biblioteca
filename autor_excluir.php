@@ -11,8 +11,7 @@ protegerPagina();
 // Inclui os arquivos necessários, incluindo a classe Database
 require_once 'config/database.php';
 require_once 'config/config.php';
-require_once 'includes/funcoes.php';
-require_once 'includes/header.php';
+
 
 
 // A exclusão deve ser feita através de um link, que é processado via GET.

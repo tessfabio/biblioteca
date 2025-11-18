@@ -50,9 +50,7 @@ $autores = $pdo->query("SELECT id, nome FROM autores ORDER BY nome")->fetchAll(P
                         <?php foreach ($autores as $autor): ?>
                             <option value="<?= $autor['id'] ?>">
                                 <?= htmlspecialchars($autor['nome']) ?>
-                                <?php if ($autor['nacionalidade']): ?>
-                                    (<?= htmlspecialchars($autor['nacionalidade']) ?>)
-                                <?php endif; ?>
+                                
                             </option>
                         <?php endforeach; ?>
                     </select>

@@ -13,8 +13,8 @@ require_once 'includes/auth.php';
 protegerPagina();
 require_once 'config/database.php';
 require_once 'config/config.php';
-require_once 'includes/funcoes.php';
-require_once 'includes/header.php';
+
+
 
 
 $db = Database::getInstance();
